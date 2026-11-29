@@ -6,6 +6,14 @@
 
 SpotySid continues the original James / Jojati web SID Player, with extensions by RICO / RicoSerigrafia. The music, original artists and SID files keep their own credits; playlist editing does **not** change the original compositions.
 
+## Development checkpoint — WBSpotySID / TEST456E (28–29 November 2026)
+
+**New direction: one browser-based SID application, online or offline.** During the GitHub interruption, the local Windows build gained a loopback HTTP launcher, bundled and automatically refreshed community playlist snapshots, and local JSZip/Topaz resources. Rico reported offline PASS on November 28. Cloudflare remains an optional online community service for local-library playback; publishing and remote-only assets still require connectivity.
+
+The local universal exporter uses the fixed SIDPLAY64MIX TEST99 player, 182 recovered fade profiles and per-playlist PLAYMAP.DAT. UCTUMI passed with individual timers and audible fade; the TEST456E follow-up on November 29 also passed for tested NordischSound and FEGOLHUZZ tracks. LAXITY fade recognition, short-fade native support and D64 export remain pending. These are **local working-copy results**, not a claim of public deployment. Remote main already references TEST456, but the offline and TEST456E changes still need reconciliation.
+
+**[Full offline recovery and export development log (28–29 November)](docs/WBSPOTYSID_RECOVERY_2026-11-28_29.md)** · [Native TEST99 integration notes](https://github.com/serigrafiamdp-web/SIDPLAY64MIX/blob/master/docs/WBSPOTYSID_INTEGRATION_2026-11-28_29.md)
+
 ## Current approved export MASTER — TEST452 (November 27, 2026)
 
 Rico confirmed PASS in VICE for the combined D81 export using SIDPLAY64MIX TEST94, automatic per-song durations and the follow-playing playlist (TEST451), followed by the removal of artificial sequence prefixes from disk filenames (TEST452). TEST452 is the final approved export MASTER of November 27, 2026. The [frozen MASTER branch](https://github.com/serigrafiamdp-web/SpotySID/tree/MASTER-2026-11-27-TEST452) preserves the approved implementation; [checkpoint and recovery instructions](docs/MASTER_2026-11-27_TEST452.md). This approval covers the C64 export workflow, not all unrelated browser/Cloudflare features. D64 and broader SID support remain pending.
