@@ -3687,7 +3687,7 @@ html #sidControls #ricoPlaylistToggle.rico-playlist-on {
    External WOFF2/WOFF font falls back to the original Tahoma on failure. */
 @font-face {
   font-family:"RicoAmigaTopaz";
-  src:url("https://cdn.jsdelivr.net/gh/rewtnull/amigafonts@master/ttf/Topaz_a1200_v1.0.ttf") format("truetype");
+  src:url("../offline-assets/Topaz_a1200_v1.0.ttf") format("truetype"),url("https://cdn.jsdelivr.net/gh/rewtnull/amigafonts@master/ttf/Topaz_a1200_v1.0.ttf") format("truetype");
   font-weight:400;
   font-style:normal;
   font-display:block;

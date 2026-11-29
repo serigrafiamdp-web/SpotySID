@@ -1,0 +1,7 @@
+# Recovery candidate - TEST456E / 29 November 2026
+
+Recovered active application files from the user's validated local ZIP. The exact TEST99 PRG and previous remote TEST456 modules remain unchanged. TEST456E uses the local 182-entry fade-profiles.json and engine signature classifier. Retained the public 34-playlist offline catalog and 5,910 track references, local JSZip, loopback server, BAT and automatic snapshot refresh. No SID music binaries, temporary backups, credentials, or desktop files added. The original full ZIP is a separate recovery checkpoint.
+
+Integration changes: reverse the Windows-1252 mojibake in the HTML and the two active E modules; update cache-busting tags; set local-first Topaz CSS and TTF MIME type. Font binary excluded from the public commit pending license review. It remains available for local testing from the user's copy. Existing Cloudflare Worker source is unchanged; deployed localhost CORS configuration still needs to be reconciled with the reference source.
+
+User reported PASS for UCTUMI, NordischSound, FEGOLHUZZ and mixed HOKUTO FORCE in the local version. This branch is an integration candidate, not a new approved MASTER until regression testing of the recovered build. LAXITY fade recognition, native short fade, D64 and live site deployment remain pending. Do not merge or promote automatically.

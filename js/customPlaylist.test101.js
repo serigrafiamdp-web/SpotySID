@@ -6362,16 +6362,230 @@
       }
     };
     // TEST159: the shared catalog order lives in D1, not just this browser.
-    async function readCommunityServerOrder(){
+    // TEST02 - COMMUNITY OFFLINE AUTO SYNC
+var ricoOfflineSyncRunning=false;
+var ricoOfflineSyncPending=null;
+
+function ricoOfflineSnapshotKey(){
+  return new URL(
+    'community-offline/snapshot-v2.json',
+    document.baseURI
+  ).href;
+}
+
+async function ricoReadOfflineSnapshot(){
+  try{
+    var cache=await caches.open('spotysid-community-v2');
+    var result=await cache.match(ricoOfflineSnapshotKey());
+    return result?await result.json():null;
+  }catch(error){
+    return null;
+  }
+}
+
+async function ricoSyncGet(url){
+  var controller=new AbortController();
+  var timer=setTimeout(function(){
+    controller.abort();
+  },15000);
+  try{
+    var response=await fetch(url,{
+      cache:'no-store',
+      signal:controller.signal
+    });
+    if(!response.ok)
+      throw Error('HTTP '+response.status);
+    return await response.json();
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
+async function ricoSaveCommunitySnapshot(catalog,base){
+  if(!catalog ||
+     catalog.format!=='ricos-community-catalog' ||
+     catalog.version!==1 ||
+     !Array.isArray(catalog.playlists))
+    throw Error('Invalid Community catalog');
+
+  var files=Object.create(null);
+  files['catalog.json']=catalog;
+
+  for(var i=0;i<catalog.playlists.length;i+=3){
+    await Promise.all(
+      catalog.playlists.slice(i,i+3).map(async function(p){
+        if(!/^[a-z0-9-]{12,48}$/i.test(p.id))
+          throw Error('Invalid playlist ID');
+
+        var data=await ricoSyncGet(
+          base+'/playlists/'+encodeURIComponent(p.id)
+        );
+
+        if(!data || !Array.isArray(data.tracks) ||
+           data.tracks.length!==Number(p.tracks))
+          throw Error('Incomplete playlist: '+p.title);
+
+        files['playlists/'+p.id+'.json']=data;
+      })
+    );
+  }
+
+  var order=await ricoSyncGet(base+'/catalog-order');
+
+  if(!order ||
+     order.format!=='ricos-community-catalog-order' ||
+     order.version!==1 ||
+     !Array.isArray(order.order) ||
+     !Number.isSafeInteger(order.revision))
+    throw Error('Invalid catalog order');
+
+  files['catalog-order.json']=order;
+
+  var latest=await ricoSyncGet(base+'/playlists');
+  if(JSON.stringify(latest)!==JSON.stringify(catalog))
+    throw Error('Catalog changed during sync');
+
+  var snapshot={
+    savedAt:new Date().toISOString(),
+    count:catalog.playlists.length,
+    files:files
+  };
+
+  var cache=await caches.open('spotysid-community-v2');
+
+  await cache.put(
+    ricoOfflineSnapshotKey(),
+    new Response(JSON.stringify(snapshot),{
+      headers:{'Content-Type':'application/json'}
+    })
+  );
+
+  console.info(
+    'COMMUNITY AUTO SYNC PASS',
+    snapshot.count+' playlists',
+    snapshot.savedAt
+  );
+}
+
+async function ricoQueueCommunitySync(catalog,base){
+  ricoOfflineSyncPending={catalog:catalog,base:base};
+  if(ricoOfflineSyncRunning)return;
+
+  ricoOfflineSyncRunning=true;
+
+  try{
+    while(ricoOfflineSyncPending){
+      var next=ricoOfflineSyncPending;
+      ricoOfflineSyncPending=null;
+
       try{
-        var response=await fetch(communityWriteApi+'/catalog-order',{cache:'no-store'});
+        await ricoSaveCommunitySnapshot(
+          next.catalog,next.base
+        );
+      }catch(error){
+        console.warn(
+          'Community sync deferred. Previous backup kept.',
+          error
+        );
+      }
+    }
+  }finally{
+    ricoOfflineSyncRunning=false;
+  }
+}
+
+window.ricoCommunityOfflineStatus=async function(){
+  var snapshot=await ricoReadOfflineSnapshot();
+  return snapshot?{
+    playlists:snapshot.count,
+    lastSync:snapshot.savedAt
+  }:'Using bundled offline backup';
+};
+
+window.addEventListener('online',function(){
+  var base='https://ricos-sid-community.serigrafiamdp.workers.dev';
+  ricoSyncGet(base+'/playlists').then(function(catalog){
+    return ricoQueueCommunitySync(catalog,base);
+  }).catch(function(error){
+    console.warn('Community reconnect sync deferred',error);
+  });
+});
+
+async function ricoCommunityOfflineFetch(url, localFile) {
+  if(navigator.onLine!==false){
+    var controller=new AbortController();
+    var timer=setTimeout(function(){
+      controller.abort();
+    },5000);
+
+    try{
+      var response=await fetch(url,{
+        cache:'no-store',
+        signal:controller.signal
+      });
+
+      if(response.ok && localFile==='catalog.json'){
+        response.clone().json().then(function(catalog){
+          return ricoQueueCommunitySync(
+            catalog,url.replace(/\/playlists$/,'')
+          );
+        }).catch(function(error){
+          console.warn('Community sync deferred',error);
+        });
+      }
+
+      if(response.ok || response.status<500)
+        return response;
+
+    }catch(error){
+      console.warn('Community online unavailable',error);
+    }finally{
+      clearTimeout(timer);
+    }
+  }
+
+  var snapshot=await ricoReadOfflineSnapshot();
+
+  if(snapshot && snapshot.files){
+    if(!Object.prototype.hasOwnProperty.call(
+      snapshot.files,localFile
+    )){
+      return new Response('Playlist unavailable',{
+        status:404
+      });
+    }
+
+    var cached=new Response(
+      JSON.stringify(snapshot.files[localFile]),{
+        headers:{'Content-Type':'application/json'}
+      }
+    );
+
+    cached.ricoOfflineSnapshot=true;
+    console.info('COMMUNITY AUTO CACHE:',localFile);
+    return cached;
+  }
+
+  var local=await fetch(
+    'community-offline/'+localFile,{
+      cache:'no-store'
+    }
+  );
+
+  local.ricoOfflineSnapshot=true;
+  return local;
+}
+
+async function readCommunityServerOrder(){
+      try{
+        var response=await ricoCommunityOfflineFetch(communityWriteApi+'/catalog-order','catalog-order.json');
         if(!response.ok)throw Error('Catalog order endpoint unavailable ('+response.status+').');
         var data=await response.json();
         if(!data||data.format!=='ricos-community-catalog-order'||data.version!==1||
            !Array.isArray(data.order)||!Number.isSafeInteger(data.revision))
           throw Error('Unexpected catalog order response.');
         communityServerOrder=data.order;
-        communityServerRevision=data.revision;
+        communityServerRevision=response.ricoOfflineSnapshot?null:data.revision;
       }catch(error){
         communityServerOrder=null;
         communityServerRevision=null;
@@ -7706,7 +7920,7 @@
             !Array.isArray(catalog.playlists)) throw Error('Unsupported community catalog.');
         // Append public user playlists after manually curated playlists.
         try{
-          var remoteResponse=await fetch(communityApiBase+'/playlists',{cache:'no-store'});
+          var remoteResponse=await ricoCommunityOfflineFetch(communityApiBase+'/playlists','catalog.json');
           if(!remoteResponse.ok)throw Error('Public service returned '+remoteResponse.status);
           var remoteCatalog=await remoteResponse.json();
           if(remoteCatalog&&Array.isArray(remoteCatalog.playlists)){
@@ -7923,7 +8137,7 @@
             button.disabled=true;
             row.setAttribute('aria-busy','true');
             try {
-              var result=await fetch(item.remoteId ? communityApiBase+'/playlists/'+encodeURIComponent(item.remoteId) : item.file,{cache:'no-store'});
+              var result=item.remoteId ? await ricoCommunityOfflineFetch(communityApiBase+'/playlists/'+encodeURIComponent(item.remoteId),'playlists/'+encodeURIComponent(item.remoteId)+'.json') : await fetch(item.file,{cache:'no-store'});
               if(!result.ok) throw Error('Playlist unavailable.');
               var body=await result.text();
               if(body.length>90*1024*1024) throw Error('Playlist too large.');
