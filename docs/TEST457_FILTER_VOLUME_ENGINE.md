@@ -1,0 +1,7 @@
+# TEST457 — experimental filter/volume engine recognition
+
+Baseline: MASTER-2026-11-29-TEST456E, commit d809ab080fcd1e1ad2a6fca9ae031ca72fa1ef49. No native player, bank limits, PMAP format, known hash profile, or TEST456E engine rule changes. The new candidate family requires a unique direct STA $D418, exact adjacent filter register update sequence, contiguous in-payload volume/filter operands, a specific routine tail and a decoded direct path from PLAY. This is static evidence, not proof of runtime fade safety or effectiveness. Earlier exact profiles and the earlier engine take precedence. Unknowns still use no-fade fallback. No artist-name logic.
+
+Audit of Laxity.zip (Git blob a0304575b833ffc0166f6df5857be8d63994000c): 287 SIDs, 135 meet current structural restrictions, 41 pass the new candidate rule before exact-hash precedence. Examples: Aint_Somebody ($16AC), Close_to_You ($15E9), Dark_Fun ($1688), Driver_11_Test_Arpeggio ($15E0), Driver_14_Test_Heavy ($1417), ICC2019_Intro ($15D6), Waves ($1603). VICE audio PASS pending.
+
+Test: close the app and its old localhost server; extract only the three patch files to the existing local root, overwrite index.html, restart the app, Ctrl+F5. Scan LAXITY D81; check the 8s count and test a recognized track and automatic/manual transitions in VICE. Regression HOKUTO FORCE afterward. No native or library files included. Rollback: restore the TEST456E index.html; old TEST456E modules remain in place.
