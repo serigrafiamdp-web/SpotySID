@@ -6,6 +6,12 @@
 
 SpotySid continues the original James / Jojati web SID Player, with extensions by RICO / RicoSerigrafia. The music, original artists and SID files keep their own credits; playlist editing does **not** change the original compositions.
 
+## TEST471 — Balanced group compilations (November 30, 2026)
+
+**BALANCED MIX 100** selects a diverse single-disk D81 compilation from a large group playlist, rotating across original SID author credits and preferring compatible eight-second fades within each author. Local HOKUTO FORCE test: 100 SID, 41 credited-author buckets, no duplicates. The public port retains TEST457's native player and compatibility detector; D64 is preview-only and newer experimental players are not deployed in this release.
+
+[Selection rules, reference results and public port notes](docs/TEST471_BALANCED_MIX.md)
+
 ## Development checkpoint — WBSpotySID / TEST456E (28–29 November 2026)
 
 **New direction: one browser-based SID application, online or offline.** During the GitHub interruption, the local Windows build gained a loopback HTTP launcher, bundled and automatically refreshed community playlist snapshots, and local JSZip/Topaz resources. Rico reported offline PASS on November 28. Cloudflare remains an optional online community service for local-library playback; publishing and remote-only assets still require connectivity.
