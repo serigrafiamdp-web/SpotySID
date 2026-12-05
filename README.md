@@ -6,6 +6,10 @@
 
 SpotySid continues the original James / Jojati web SID Player, with extensions by RICO / RicoSerigrafia. The music, original artists and SID files keep their own credits; playlist editing does **not** change the original compositions.
 
+## TEST475-PM — Los Pat Moritas (December 5, 2026)
+
+Experimental web exporter profiles for 30 exact PSID files, sharing a single volume-write site. Original TEST99 player unchanged; 30 configured fade candidates, VICE validation pending. Three RSID and one extended-memory PSID excluded. [Technical notes and scope](docs/TEST475_PM.md).
+
 ## TEST471 — Balanced group compilations (November 30, 2026)
 
 **BALANCED MIX 100** selects a diverse single-disk D81 compilation from a large group playlist, rotating across original SID author credits and preferring compatible eight-second fades within each author. Local HOKUTO FORCE test: 100 SID, 41 credited-author buckets, no duplicates. The public port retains TEST457's native player and compatibility detector; D64 is preview-only and newer experimental players are not deployed in this release.
