@@ -8,6 +8,15 @@ Integration test: original ZIP CRC checks, all 30 real PSID classified, generate
 
 Restore previous public version via a revert commit, or reference branch MASTER-2026-12-05-BEFORE-PM. No force push.
 
+
+## Engine reference — SIDTracker64 (iPad)
+
+Rico identified SIDTracker64 for iPad as the tracker used by Los Pat Moritas (2026-12-05). This is contributor-supplied tracker provenance, not an independently established identification of every SIDTracker64 version.
+
+Reference fingerprint observed in the 30 analyzed PSIDs: load $1000, PLAY $1003, single direct volume store STA $D418 at $1057, preceded by LDA #$0F / ORA #filter bits (bytes A9 0F 09 xx 8D 18 D4). Both CIA (21) and VBI (9) timing variants occur. TEST475-PM configures method 1, 8-second fade, with the unchanged TEST99 player. Rico reported functional PASS on 2026-12-05; individual verification of all 30 fades was not explicitly reported.
+
+Use this as a reference for future cross-artist engine detection. Do not infer compatibility from tracker name or a matching address alone: validate the routine, memory layout, timing and alternate volume writes; preserve exact-hash gating until wider validation. The three RSIDs and extended-memory PSID remain outside this experiment.
+
 ## Candidate files
 - Siempre_en_mi_camino.sid — CIA — ad712778121d622d73d60878771588a928a15a2d41c9a581da43f10497e54254
 - Glitch_Gangsta.sid — VBI — 267f8c3842f82ed06b661b6f5aaeeeefaffe8a69dba7b26f8a8e0b060289a3e1
