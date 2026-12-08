@@ -912,7 +912,7 @@
       </div>
     </div>
 <!-- TEST367 — pixel/monochrome quick keyboard reference, separate from HELP. -->
-    <section id="ricoKeysPanel" role="dialog" aria-modal="false" aria-label="Keyboard shortcuts" hidden>
+    <section id="ricoKeysPanel" role="dialog" tabindex="-1" aria-modal="false" aria-label="Keyboard shortcuts" hidden>
       <div class="rico-keys-heading">
         <strong>KEYS</strong>
         <button type="button" id="ricoKeysClose" aria-label="Close keyboard shortcuts">X</button>
@@ -931,7 +931,7 @@
         <div class="rico-key-row"><kbd>ENTER</kbd><span>Play selected</span></div>
         <div class="rico-key-row"><kbd>ESC</kbd><span>Back / MOS</span></div>
       </div>
-      <div class="rico-keys-foot">W: HI-RES → PETSCII → PIXEL → OFF<br/>K: KARAOKE WHEN THE CURRENT SID HAS LYRICS<br/>SHORTCUTS IGNORE TEXT INPUTS</div>
+      <div class="rico-keys-foot">W: HI-RES → PETSCII → PIXEL → OFF<br/>K: KARAOKE WHEN THE CURRENT SID HAS LYRICS<br/>SHORTCUTS WORK WITH KEYS OPEN · ESC CLOSES KEYS FIRST<br/>SHORTCUTS IGNORE TEXT INPUTS</div>
     </section>
     <!-- TEST136: retry native Pages publication after previous deploy timeout/cancellation; UI unchanged. -->
         <script type="text/javascript" src="js/jquery.js"></script>
@@ -952,7 +952,7 @@
     <script type="text/javascript" src="lft-test/lft-mode.experimental.js?v=test239fingerprint"></script>
     <script type="text/javascript" src="js/help.test109.js?v=test109help"></script>
     <script type="text/javascript" src="js/donate.test135.js?v=test137hearts"></script>
-    <script type="text/javascript" src="js/dialogKeyboard.test230.js?v=test428-karaoke-auto"></script>
+    <script type="text/javascript" src="js/dialogKeyboard.test230.js?v=test477k-reference-keys"></script>
     <script type="text/javascript" src="js/c64CharROM.test282.js?v=test282-all-512-glyphs"></script>
     <script type="text/javascript" src="js/petsciiMode.test282.js?v=test363-scope-off"></script>
     <script type="text/javascript" src="js/scopeZoom.test342.js?v=test342-canvas-only-wheel-zoom"></script>
@@ -981,7 +981,7 @@
       function toggle(show,focusTrigger){
         panel.hidden=!show;
         button.setAttribute('aria-expanded',show?'true':'false');
-        if(show){position();close.focus();}
+        if(show){position();panel.focus();}
         else if(focusTrigger)button.focus();
       }
       button.addEventListener('click',function(){toggle(!opened(),true);});

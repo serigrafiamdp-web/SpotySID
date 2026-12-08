@@ -88,19 +88,30 @@
     if(isVisible(chooser))applyGeometry();
   });
 
-  function hasOtherForegroundWindow(){
-    var dialogs=document.querySelectorAll('.dialog');
-    for(var i=0;i<dialogs.length;i++){
-      if(dialogs[i]!==chooser&&isVisible(dialogs[i]))return true;
+  // TEST477K: reference panels do not lock normal letter shortcuts.
+  var referenceIds=['ricoHelpDialog','ricoDonateDialog','aboutDialog','aboutSIDDialog'];
+  function referenceWindow(){
+    for(var i=0;i<referenceIds.length;i++){
+      var node=document.getElementById(referenceIds[i]);
+      if(isVisible(node))return node;
     }
-    // Karaoke Settings is deliberately nonmodal in TEST383; do not block
-    // K, Play, N, W or other shortcuts while it remains open.
-    var ids=['ricoRemixEditor','ricoImportSidWindow','ricoDonateDialog','ricoKeysPanel'];
+    return null;
+  }
+  function hasOtherForegroundWindow(allowReference){
+    var dialogs=document.querySelectorAll('.dialog,.rico-beta-dialog,[aria-modal="true"]');
+    for(var i=0;i<dialogs.length;i++){
+      if(dialogs[i]===chooser||!isVisible(dialogs[i]))continue;
+      if(allowReference&&referenceIds.indexOf(dialogs[i].id)!==-1)continue;
+      return true;
+    }
+    // KEYS, D81 and Karaoke Settings are nonmodal; editors retain their guard.
+    var ids=['ricoRemixEditor','ricoImportSidWindow'];
     for(var j=0;j<ids.length;j++){
       if(isVisible(document.getElementById(ids[j])))return true;
     }
     return false;
   }
+  function keysOpen(){return isVisible(document.getElementById('ricoKeysPanel'));}
 
   // TEST340 — ESC closes the foreground list BEFORE it can open MOS.
   // PLAYLIST -> its existing X (return to OSC); MOS -> close MOS;
@@ -108,11 +119,24 @@
   document.addEventListener('keydown',function(event){
     if((event.key!=='Escape'&&event.key!=='Esc')||
        event.defaultPrevented||event.repeat)return;
+    // The existing KEYS handler closes KEYS without changing the underlying list.
+    if(keysOpen())return;
     // A floating Karaoke Settings panel owns ESC; do not open MOS behind it.
     var settings=document.getElementById('ricoKaraokeConfigOverlay');
     if(settings&&!settings.hidden)return;
-    if(hasOtherForegroundWindow()||
+    if(hasOtherForegroundWindow(true)||
        isVisible(document.getElementById('ricoTileArtworkOverlay')))return;
+    var reference=referenceWindow();
+    if(reference){
+      var closeIds={ricoHelpDialog:'ricoHelpClose',ricoDonateDialog:'ricoDonateClose',
+        aboutDialog:'aboutClose',aboutSIDDialog:'aboutSIDClose'};
+      var closeReference=document.getElementById(closeIds[reference.id])||
+        reference.querySelector('.dialogCloseButton');
+      if(closeReference){
+        event.preventDefault();event.stopImmediatePropagation();closeReference.click();
+      }
+      return;
+    }
     if(isVisible(playlist)){
       // Reuse the PLAYLIST X action, including its current playback-safe
       // close behavior. ESC must NOT open MOS in the same keypress.
@@ -165,7 +189,7 @@
       return /^(INPUT|TEXTAREA|SELECT)$/.test(node.tagName||'');
     }
     if(editable(source)||editable(focused))return;
-    if(hasOtherForegroundWindow()||
+    if(hasOtherForegroundWindow(true)||
        isVisible(document.getElementById('ricoTileArtworkOverlay')))
       return;
     // TEST382: K toggles only an existing Karaoke cover.
@@ -333,6 +357,8 @@
         event.preventDefault();event.stopImmediatePropagation();return;
       }
     }
+    // Native Enter on the intentionally focused KEYS X remains available.
+    if(key==='Enter'&&document.activeElement===document.getElementById('ricoKeysClose'))return;
     if(keyboardEditable(event.target)||keyboardEditable(document.activeElement)||
        hasOtherForegroundWindow()||
        isVisible(document.getElementById('ricoTileArtworkOverlay')))return;
@@ -369,6 +395,8 @@
   },true);
   // A mouse selection or navigating elsewhere also releases the keyboard cursor.
   document.addEventListener('pointerdown',function(event){
+    if(event.target&&event.target.closest&&
+       event.target.closest('#ricoKeysButton,#ricoKeysPanel'))return;
     if(keyboardRow&&keyboardRow!==event.target&&
        !keyboardRow.contains(event.target))clearKeyboardRow();
   },true);
