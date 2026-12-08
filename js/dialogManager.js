@@ -167,10 +167,24 @@ DialogManager.prototype = {
   },
 
 
+  // TEST476 — MOS is a nonmodal browser, including the initial startup.
+  // Synchronize immediately, without waiting for a MutationObserver.
+  syncDialogLayer: function() {
+    var chooserOpen = this.dialogShown === 'chooseSidDialog';
+    document.body.classList.toggle('rico-choose-open', chooserOpen);
+    var backdrop = $('#dialogBackground');
+    backdrop.css('pointer-events', chooserOpen ? 'none' : '');
+    if(this.dialogShown) backdrop.show();
+    else backdrop.hide();
+  },
+
   showDialog: function(dialogID) {
+    if(this.dialogShown && this.dialogShown !== dialogID) {
+      this.hideDialog(this.dialogShown);
+    }
     this.dialogShown = dialogID;
-    $('#dialogBackground').show();
     $('#' + dialogID).show();
+    this.syncDialogLayer();
 
 
     var titleHeight = $('#' + dialogID + ' .title').height();
@@ -200,9 +214,17 @@ DialogManager.prototype = {
     if(typeof dialogID == 'undefined') {
       dialogID = this.dialogShown;
     }
-    $('#dialogBackground').hide();
+    if(!dialogID) {
+      this.syncDialogLayer();
+      return;
+    }
     $('#' + dialogID).hide();
-    this.dialogShown = '';
+    if(this.dialogShown === dialogID) {
+      this.dialogShown = '';
+      this.mouseUp();
+    }
+    // Closing an inactive window must not clear the active modal's backdrop.
+    this.syncDialogLayer();
 
   },
 
