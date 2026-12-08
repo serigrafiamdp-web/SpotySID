@@ -4,15 +4,11 @@
   "paypalUrl": "https://www.paypal.com/donate/?hosted_button_id=NNBJPW92RQSSY",
   "supporters": [
     {
-      "name": "NAKU / LOS PAT MORITAS",
+      "name": "BACCHUS OF FAIRLIGHT",
       "hearts": 1
     },
     {
-      "name": "JUANETE OF MEGASOFT ARGENTINA",
-      "hearts": 1
-    },
-    {
-      "name": "UCTUMI",
+      "name": "BASS CADET",
       "hearts": 1
     },
     {
@@ -20,11 +16,23 @@
       "hearts": 1
     },
     {
-      "name": "PSENOUGH",
+      "name": "JUANETE OF MEGASOFT ARGENTINA",
       "hearts": 1
     },
     {
       "name": "KRAKATOA",
+      "hearts": 1
+    },
+    {
+      "name": "NAKU / LOS PAT MORITAS",
+      "hearts": 1
+    },
+    {
+      "name": "PSENOUGH",
+      "hearts": 1
+    },
+    {
+      "name": "UCTUMI",
       "hearts": 1
     }
   ],
