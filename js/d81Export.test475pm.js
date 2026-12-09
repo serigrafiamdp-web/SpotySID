@@ -26,8 +26,8 @@ function resizeRect(r,edge,dx,dy,vw,vh){
   if(edge.indexOf('s')>=0)b=Math.min(vh-margin,Math.max(t+minH,b+dy));
   return {left:l,top:t,width:rr-l,height:b-t};
 }
-function newCapacity(format){
-  return {available:(format==='D64'?664:3160)-67,used:0,accepted:0,rejected:0,overflow:0,known:0,selected:[],high:0};
+function newCapacity(format,multi){
+  return {available:multi?0:(format==='D64'?664:3160)-67,used:0,accepted:0,rejected:0,overflow:0,known:0,selected:[],high:0,multi:!!multi,disks:[],lastDisk:null};
 }
 function placeCandidate(state,result,seconds){
   if(!result.ok){
@@ -35,8 +35,13 @@ function placeCandidate(state,result,seconds){
     return 'SKIP - '+result.reason;
   }
 
-  if(state.accepted>=100||
-     state.used+result.blocks>state.available){
+  if(state.multi){
+    const limit=3160-67;
+    if(result.blocks>limit){state.overflow++;return 'SKIP - DISK / PLAYER LIMIT';}
+    let disk=state.disks.find(d=>d.records.length<100&&d.used+result.blocks<=limit);
+    if(!disk){disk={records:[],used:0,number:state.disks.length+1};state.disks.push(disk);state.available+=limit;}
+    disk.used+=result.blocks;state.lastDisk=disk;
+  }else if(state.accepted>=100||state.used+result.blocks>state.available){
     state.overflow++;
     return 'SKIP - DISK / PLAYER LIMIT';
   }
@@ -97,19 +102,19 @@ function open(config){
   });
   body.appendChild(formatBar);
   var estimates=el('div',undefined,'rico-d81-estimates rico-d81-note');
-  estimates.textContent='D81 TEST: up to 100 compatible candidates + player · D64 preflight only';
+  estimates.textContent='D81: up to 100 SID per disk · automatic multidisk ZIP · D64 preflight only';
   estimates.title='Actual SID count depends on compatibility and file sizes.';
   body.appendChild(estimates);
   var mixMode=false;
   var mixBar=el('div',undefined,'rico-d81-format');
   mixBar.setAttribute('role','group');mixBar.setAttribute('aria-label','Selection mode');
-  var standard=el('button','STANDARD SELECTION'),balanced=el('button','BALANCED MIX 100');
+  var standard=el('button','STANDARD / ALL DISKS'),balanced=el('button','BALANCED MIX 100');
   standard.type=balanced.type='button';
   standard.onclick=function(){if(scanning||exporting)return;mixMode=false;replayResults();updateFormat();};
   balanced.onclick=function(){if(scanning||exporting)return;mixMode=true;replayResults();updateFormat();};
   mixBar.appendChild(standard);mixBar.appendChild(balanced);body.appendChild(mixBar);
   var mixInfo=el('div','', 'rico-d81-note');body.appendChild(mixInfo);
-  body.appendChild(el('div','TEST475-PM · PAT MORITAS FADE CANDIDATES / TEST99 PLAYER'));
+  body.appendChild(el('div','TEST475-PM · MULTIDISK / TEST99 PLAYER'));
   var status=el('div','SELECT D64 OR D81 · '+config.items.length+' SID','rico-d81-status');status.setAttribute('role','status');body.appendChild(status);
   var list=el('div',undefined,'rico-d81-list');body.appendChild(list);
   list.appendChild(el('div','CHOOSE A FORMAT TO CHECK YOUR PLAYLIST','rico-d81-empty'));
@@ -162,10 +167,11 @@ function open(config){
     if(!format){
       download.textContent='EXPORT DISK';scan.disabled=true;return;
     }
-    download.textContent='EXPORT '+format;download.disabled=exporting||scanning||format!=='D81'||!state||!state.selected.length;
+    download.textContent=format==='D81'&&state&&state.multi&&state.disks.length>1?'EXPORT '+state.disks.length+' D81 (ZIP)':'EXPORT '+format;download.disabled=exporting||scanning||format!=='D81'||!state||!state.selected.length;
   }
   function paintResult(record){
-    var before=state.accepted,label=placeCandidate(state,record.result,record.seconds);if(state.accepted>before)state.selected.push(record);
+    var before=state.accepted,label=placeCandidate(state,record.result,record.seconds);
+    if(state.accepted>before){state.selected.push(record);if(state.multi){state.lastDisk.records.push(record);label='D'+state.lastDisk.number+' / '+label;}}
     var row=el('div',undefined,'rico-d81-row');
     row.appendChild(el('span',(record.index+1)+'. '+(record.item.name||record.item.file||'SID')));
     row.appendChild(el('span',label));list.appendChild(row);
@@ -183,6 +189,7 @@ function open(config){
 
   status.textContent=
     (scanning?results.length+'/'+config.items.length+' - ':'')+
+    (state.multi?state.disks.length+' D81 - ':'')+
     state.accepted+' ACCEPTED - '+
     state.rejected+' SKIPPED - '+
     state.overflow+' LIMIT - '+
@@ -194,7 +201,7 @@ function open(config){
 }
 function replayResults(){
     if(!format)return;
-    state=newCapacity(format);list.textContent='';
+    state=newCapacity(format,format==='D81'&&!mixMode);list.textContent='';
     function priority(record){
   if(!record.result.ok)return 3;
   if(record.result.fade===8&&record.result.verified)return 0;
@@ -240,9 +247,9 @@ updateFormat();
   download.onclick=async function(){
     if(exporting||scanning||format!=='D81'||!state||!state.selected.length)return;
     exporting=true;scan.disabled=true;updateFormat();
-    var snapshot=state.selected.slice();
-    try{var count=await window.RicoDiskTest.exportD81(snapshot,config.name,signal);
-      if(token===generation&&!signal.aborted)status.textContent='D81 CREATED · '+count+' SIDS · VICE TEST REQUIRED';
+    var snapshot=state.multi?state.disks.map(d=>d.records.slice()):[state.selected.slice()];
+    try{var count=await window.RicoDiskTest.exportD81Set(snapshot,config.name,signal,function(i,n){if(token===generation&&!signal.aborted)status.textContent='BUILDING D81 '+i+'/'+n;},results.filter(r=>!r.result.ok));
+      if(token===generation&&!signal.aborted)status.textContent=snapshot.length+' D81 CREATED · '+count+' SIDS · '+(snapshot.length>1?'ZIP · ':'')+'VICE TEST REQUIRED';
     }catch(e){if(token===generation&&!signal.aborted)status.textContent='EXPORT FAILED · '+(e&&e.message||'UNKNOWN ERROR');}
     finally{exporting=false;if(token===generation&&!signal.aborted){scan.disabled=false;updateFormat();}}
   };
