@@ -1,0 +1,4 @@
+TEST477 ADAPTIVE EXTENDED E — experimental
+A TEST99 unchanged; E exact SHA-256 profiles from TEST476B user PASS. D81 STANDARD routes E separately, max 12; Balanced Mix and D64 retain original A constraints. Native extended core, not a merge of original SIDPLAY64MIX binary. Rebuilt list with violet active and yellow selected; cursor up/down, RETURN, individual HVSC durations, automatic 8s fade, SPACE ignored. KERNAL reload, no Krill prefetch yet. Dreams RSID excluded. Native data fields only are edited at export. D81 integrity and exact hash routing + reordered two-track subset tested; actual VICE playback pending. TEST476B remains reference. Do not merge into public main until PASS.
+Native SHA256 5db27194ecb507412865003d6ba529574a755b23100d029b0497863b5b6db3de
+Reference D81 SHA256 eb5de6dfbccdb953923f8b58900759387fcd2fdad4c90a5c58f4be36e50d2b0b

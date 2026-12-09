@@ -351,6 +351,7 @@ async function loadExportMaster(signal){
 }
 
 async function makeExportDisk(records,master,signal){
+  if(records.some(r=>r.result.player==='E')){if(!records.every(r=>r.result.player==='E'))throw Error('Mixed player disk');return window.RicoExtended477.build(records,{buildD81,verifyD81},signal);}
   if(!records.length||records.length>100)throw Error('Disk SID count');
   const entries=[];
 
@@ -410,22 +411,23 @@ function saveExport(blob,name,signal){
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 async function exportD81(records,name,signal){
-  const disk=await makeExportDisk(records,await loadExportMaster(signal),signal);
-  saveExport(new Blob([disk],{type:'application/octet-stream'}),exportStem(name)+'.d81',signal);
+  const extended=records.every(r=>r.result.player==='E');
+  const disk=await makeExportDisk(records,extended?null:await loadExportMaster(signal),signal);
+  saveExport(new Blob([disk],{type:'application/octet-stream'}),exportStem(name)+(extended?'_TEST477_E':'')+'.d81',signal);
   return records.length;
 }
 async function exportD81Set(disks,name,signal,progress,rejected){
   if(!Array.isArray(disks)||!disks.length)throw Error('No disks');
   if(disks.length===1)return exportD81(disks[0],name,signal);
   if(typeof window.JSZip!=='function')throw Error('ZIP library unavailable');
-  const master=await loadExportMaster(signal),zip=new window.JSZip(),stem=exportStem(name);
+  const master=disks.some(rs=>rs.some(r=>r.result.player!=='E'))?await loadExportMaster(signal):null,zip=new window.JSZip(),stem=exportStem(name);
   const report=['SpotySID D81 multidisk export',String(name||'playlist')];
   let count=0;
   for(let i=0;i<disks.length;i++){
     if(signal&&signal.aborted)throw Error('Cancelled');
     if(progress)progress(i+1,disks.length);
     const records=disks[i],disk=await makeExportDisk(records,master,signal);
-    const filename=stem+'_'+String(i+1).padStart(2,'0')+'.d81';
+    const filename=stem+(records[0].result.player==='E'?'_TEST477_E':'')+'_'+String(i+1).padStart(2,'0')+'.d81';
     zip.file(filename,disk);count+=records.length;
     report.push(filename+' : '+records.length+' SIDs');
   }
