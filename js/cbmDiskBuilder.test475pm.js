@@ -334,7 +334,7 @@ function makePlaymap(entries){
   return b;
 }
 
-async function exportD81(records,name,signal){
+async function loadExportMaster(signal){
   const response=await fetch(
     'assets/sidplay64mix/test99/00player.prg',{signal}
   );
@@ -347,10 +347,15 @@ async function exportD81(records,name,signal){
      await digest(master)!==
      '090100aac04a5d2eff76e27597154a5a22c34133bf1892730c18b4734355ee55')
     throw Error('TEST99 hash mismatch');
+  return master;
+}
 
+async function makeExportDisk(records,master,signal){
+  if(!records.length||records.length>100)throw Error('Disk SID count');
   const entries=[];
 
   for(const rec of records){
+    if(signal&&signal.aborted)throw Error('Cancelled');
     const c=await classify(rec.bytes);
 
     if(c.address!==rec.result.address||
@@ -393,24 +398,43 @@ async function exportD81(records,name,signal){
 
   if(signal&&signal.aborted)throw Error('Cancelled');
 
-  const url=URL.createObjectURL(
-    new Blob([disk],{type:'application/octet-stream'})
-  );
-
-  const a=document.createElement('a');
-  a.href=url;
-  a.download='SPOTYSID_TEST475_PM_'+
-    String(name||'playlist')
-    .replace(/[^a-z0-9_-]/gi,'_').slice(0,60)+'.d81';
-
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-
+  return disk;
+}
+function exportStem(name){
+  return 'SPOTYSID_TEST475_PM_'+String(name||'playlist').replace(/[^a-z0-9_-]/gi,'_').slice(0,60);
+}
+function saveExport(blob,name,signal){
+  if(signal&&signal.aborted)throw Error('Cancelled');
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
-
-  console.info('TEST457 EXPORT',entries);
+}
+async function exportD81(records,name,signal){
+  const disk=await makeExportDisk(records,await loadExportMaster(signal),signal);
+  saveExport(new Blob([disk],{type:'application/octet-stream'}),exportStem(name)+'.d81',signal);
   return records.length;
 }
-window.RicoDiskTest={match,classify,exportD81};
+async function exportD81Set(disks,name,signal,progress,rejected){
+  if(!Array.isArray(disks)||!disks.length)throw Error('No disks');
+  if(disks.length===1)return exportD81(disks[0],name,signal);
+  if(typeof window.JSZip!=='function')throw Error('ZIP library unavailable');
+  const master=await loadExportMaster(signal),zip=new window.JSZip(),stem=exportStem(name);
+  const report=['SpotySID D81 multidisk export',String(name||'playlist')];
+  let count=0;
+  for(let i=0;i<disks.length;i++){
+    if(signal&&signal.aborted)throw Error('Cancelled');
+    if(progress)progress(i+1,disks.length);
+    const records=disks[i],disk=await makeExportDisk(records,master,signal);
+    const filename=stem+'_'+String(i+1).padStart(2,'0')+'.d81';
+    zip.file(filename,disk);count+=records.length;
+    report.push(filename+' : '+records.length+' SIDs');
+  }
+  report.push('Total exported: '+count,'Skipped: '+(rejected||[]).length);
+  for(const r of rejected||[])report.push((r.index+1)+'. '+String(r.item.name||r.item.file||'SID')+' - '+r.result.reason);
+  zip.file('export-report.txt',report.join('\n')+'\n');
+  const blob=await zip.generateAsync({type:'blob',compression:'STORE'});
+  saveExport(blob,stem+'_MULTIDISK.zip',signal);
+  return count;
+}
+window.RicoDiskTest={match,classify,exportD81,exportD81Set};
 })();
