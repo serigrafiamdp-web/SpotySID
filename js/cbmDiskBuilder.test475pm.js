@@ -350,13 +350,16 @@ async function loadExportMaster(signal){
   return master;
 }
 
-async function makeExportDisk(records,master,signal){
+async function makeExportDisk(records,master,signal,special){
+  if(special&&!records.every(r=>r.result.player==='LUKHASH479'))throw Error('Unverified LUKHASH selection');
+  if(!special&&records.some(r=>r.result.player==='LUKHASH479'))throw Error('LUKHASH player mismatch');
   if(!records.length||records.length>100)throw Error('Disk SID count');
   const entries=[];
 
   for(const rec of records){
     if(signal&&signal.aborted)throw Error('Cancelled');
-    const c=await classify(rec.bytes);
+    const c=special?await window.RicoLukHash479.classify(rec.bytes):await classify(rec.bytes);
+    if(!c.ok||(special&&c.identity!==rec.result.identity))throw Error('SID identity changed');
 
     if(c.address!==rec.result.address||
        c.fade!==rec.result.fade||
@@ -410,21 +413,23 @@ function saveExport(blob,name,signal){
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 async function exportD81(records,name,signal){
-  const disk=await makeExportDisk(records,await loadExportMaster(signal),signal);
-  saveExport(new Blob([disk],{type:'application/octet-stream'}),exportStem(name)+'.d81',signal);
+  const special=window.RicoLukHash479.isCollection(name);
+  const disk=await makeExportDisk(records,special?await window.RicoLukHash479.load(signal):await loadExportMaster(signal),signal,special);
+  saveExport(new Blob([disk],{type:'application/octet-stream'}),exportStem(name)+(special?'_LUKHASH_SPECIAL':'')+'.d81',signal);
   return records.length;
 }
 async function exportD81Set(disks,name,signal,progress,rejected){
   if(!Array.isArray(disks)||!disks.length)throw Error('No disks');
   if(disks.length===1)return exportD81(disks[0],name,signal);
   if(typeof window.JSZip!=='function')throw Error('ZIP library unavailable');
-  const master=await loadExportMaster(signal),zip=new window.JSZip(),stem=exportStem(name);
+  const special=window.RicoLukHash479.isCollection(name);
+  const master=special?await window.RicoLukHash479.load(signal):await loadExportMaster(signal),zip=new window.JSZip(),stem=exportStem(name)+(special?'_LUKHASH_SPECIAL':'');
   const report=['SpotySID D81 multidisk export',String(name||'playlist')];
   let count=0;
   for(let i=0;i<disks.length;i++){
     if(signal&&signal.aborted)throw Error('Cancelled');
     if(progress)progress(i+1,disks.length);
-    const records=disks[i],disk=await makeExportDisk(records,master,signal);
+    const records=disks[i],disk=await makeExportDisk(records,master,signal,special);
     const filename=stem+'_'+String(i+1).padStart(2,'0')+'.d81';
     zip.file(filename,disk);count+=records.length;
     report.push(filename+' : '+records.length+' SIDs');

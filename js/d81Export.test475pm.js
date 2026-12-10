@@ -36,7 +36,7 @@ function placeCandidate(state,result,seconds){
   }
 
   if(state.multi){
-    const limit=3160-67;
+    const limit=3160-(state.special?74:67);
     if(result.blocks>limit){state.overflow++;return 'SKIP - DISK / PLAYER LIMIT';}
     let disk=state.disks.find(d=>d.records.length<100&&d.used+result.blocks<=limit);
     if(!disk){disk={records:[],used:0,number:state.disks.length+1};state.disks.push(disk);state.available+=limit;}
@@ -86,6 +86,8 @@ function open(config){
   intro.appendChild(playlist);
   body.appendChild(intro);
   var format=null,results=[],state=null,scanning=false,started=false,exporting=false;
+  var lukhash=window.RicoLukHash479.isCollection(config.name);
+  function specialMode(){return lukhash&&format==='D81';}
   var step=el('div','CHOOSE A DISK FORMAT!','rico-d81-step');body.appendChild(step);
   var formatBar=el('div',undefined,'rico-d81-format');formatBar.setAttribute('role','group');formatBar.setAttribute('aria-label','Disk format');
   var formatButtons={};
@@ -114,11 +116,11 @@ function open(config){
   balanced.onclick=function(){if(scanning||exporting)return;mixMode=true;replayResults();updateFormat();};
   mixBar.appendChild(standard);mixBar.appendChild(balanced);body.appendChild(mixBar);
   var mixInfo=el('div','', 'rico-d81-note');body.appendChild(mixInfo);
-  body.appendChild(el('div','TEST475-PM · MULTIDISK / TEST99 PLAYER'));
+  body.appendChild(el('div',lukhash?'LUKHASH · SPECIAL TEST479 / D81':'TEST475-PM · MULTIDISK / TEST99 PLAYER'));
   var status=el('div','SELECT D64 OR D81 · '+config.items.length+' SID','rico-d81-status');status.setAttribute('role','status');body.appendChild(status);
   var list=el('div',undefined,'rico-d81-list');body.appendChild(list);
   list.appendChild(el('div','CHOOSE A FORMAT TO CHECK YOUR PLAYLIST','rico-d81-empty'));
-  body.appendChild(el('div','Universal TEST99 player + PLAYMAP.DAT. 8s fade for profiles and engine candidates; no fade fallback. Short fade disabled on TEST99. VICE test required. D64 export pending.','rico-d81-note'));
+  body.appendChild(el('div',lukhash?'LUKHASH SPECIAL: native TEST479, 12 verified PSIDs, 8s fade, Krill and individual times. Dreams RSID excluded. D64 export pending.':'Universal TEST99 player + PLAYMAP.DAT. 8s fade for profiles and engine candidates; no fade fallback. Short fade disabled on TEST99. VICE test required. D64 export pending.','rico-d81-note'));
   var actions=el('div',undefined,'rico-d81-actions'),scan=el('button','CHECK SIDS');scan.type='button';scan.disabled=true;actions.appendChild(scan);
   var download=el('button','EXPORT DISK');download.type='button';download.disabled=true;actions.appendChild(download);body.appendChild(actions);
   document.body.appendChild(p);
@@ -199,9 +201,15 @@ function open(config){
     short+' FADE 2S / '+
     none+' NO FADE';
 }
+function viewRecord(record){
+  if(!specialMode())return record;
+  const result=record.special||{ok:false,reason:'LUKHASH PROFILE UNAVAILABLE'};
+  return Object.assign({},record,{result,seconds:result.ok?(record.seconds||result.seconds):null});
+}
 function replayResults(){
     if(!format)return;
-    state=newCapacity(format,format==='D81'&&!mixMode);list.textContent='';
+    state=newCapacity(format,format==='D81'&&(!mixMode||specialMode()));list.textContent='';
+    if(specialMode()&&state.multi){/* Reserve 74 blocks for larger TEST479 + PLAYMAP. */state.special=true;}
     function priority(record){
   if(!record.result.ok)return 3;
   if(record.result.fade===8&&record.result.verified)return 0;
@@ -209,12 +217,12 @@ function replayResults(){
   return 2;
 }
 
-var ranked=results.slice().sort(function(a,b){
+var ranked=results.map(viewRecord).sort(function(a,b){
   return priority(a)-priority(b)||a.index-b.index;
 });
 
 mixInfo.textContent='';
-if(mixMode&&!scanning){
+if(mixMode&&!scanning&&!specialMode()){
   var plan=window.RicoBalancedMix.pick(results,format,100);
   plan.selected.forEach(paintResult);
   var chosen=new Set(plan.selected),omitted=0;
@@ -222,7 +230,8 @@ if(mixMode&&!scanning){
   mixInfo.textContent='MIX: '+plan.selected.length+' SID / '+plan.authors+' CREDITED AUTHORS / '+omitted+' COMPATIBLE NOT SELECTED'+(plan.counts.length?' | '+plan.counts.map(a=>a.name+': '+a.count).join(' / '):'');
 }else{
   ranked.forEach(paintResult);
-  if(mixMode)mixInfo.textContent='Checking all SID before balanced selection...';
+  if(specialMode())mixInfo.textContent='LUKHASH SPECIAL / TEST479 · VERIFIED TRACKS ONLY';
+  else if(mixMode)mixInfo.textContent='Checking all SID before balanced selection...';
 }
 updateStatus();
 updateFormat();
@@ -232,13 +241,13 @@ updateFormat();
     started=true;scanning=true;scan.disabled=true;results=[];replayResults();
     for(var i=0;i<config.items.length;i++){
       if(signal.aborted||token!==generation)return;
-      var item=config.items[i],result,seconds=null,bytes=null;
-      try{bytes=await config.read(item,signal);result=inspectSID(bytes);if(result.ok){var classification=await window.RicoDiskTest.classify(bytes);if(!classification.ok){result=classification;bytes=null;}else {Object.assign(result,classification);var digest=await crypto.subtle.digest('SHA-256',bytes);result.identity=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')+':'+result.sub;}}}
-      catch(e){result={ok:false,reason:'SID / HASH UNAVAILABLE'};bytes=null;}
-      if(result.ok){try{seconds=await config.duration(item,result.sub);}catch(e){}if(Number.isInteger(seconds)&&seconds>0&&(seconds<15||seconds>5999)){result={ok:false,reason:'LENGTH OUTSIDE 00:15–99:59'};bytes=null;}}
+      var item=config.items[i],result,special=null,seconds=null,bytes=null;
+      try{bytes=await config.read(item,signal);if(lukhash)special=await window.RicoLukHash479.classify(bytes);result=inspectSID(bytes);if(result.ok){var classification=await window.RicoDiskTest.classify(bytes);if(!classification.ok){result=classification;}else {Object.assign(result,classification);var digest=await crypto.subtle.digest('SHA-256',bytes);result.identity=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')+':'+result.sub;}}}
+      catch(e){result={ok:false,reason:'SID / HASH UNAVAILABLE'};if(!special||!special.ok)bytes=null;}
+      if(result.ok||(special&&special.ok)){try{seconds=await config.duration(item,special&&special.ok?0:result.sub);}catch(e){}if(Number.isInteger(seconds)&&seconds>0&&(seconds<15||seconds>5999)){result={ok:false,reason:'LENGTH OUTSIDE 00:15–99:59'};if(special&&special.ok)special={ok:false,reason:result.reason};bytes=null;}}
       if(signal.aborted||token!==generation)return;
-      var record={index:i,item:item,result:result,seconds:seconds,bytes:result.ok?bytes:null};
-      results.push(record);paintResult(record);updateStatus();
+      var record={index:i,item:item,result:result,special:special,seconds:seconds,bytes:(result.ok||(special&&special.ok))?bytes:null};
+      results.push(record);paintResult(viewRecord(record));updateStatus();
       if(i%8===7)await new Promise(function(resolve){setTimeout(resolve,0);});
     }
     scanning=false;replayResults();
@@ -248,7 +257,7 @@ updateFormat();
     if(exporting||scanning||format!=='D81'||!state||!state.selected.length)return;
     exporting=true;scan.disabled=true;updateFormat();
     var snapshot=state.multi?state.disks.map(d=>d.records.slice()):[state.selected.slice()];
-    try{var count=await window.RicoDiskTest.exportD81Set(snapshot,config.name,signal,function(i,n){if(token===generation&&!signal.aborted)status.textContent='BUILDING D81 '+i+'/'+n;},results.filter(r=>!r.result.ok));
+    try{var count=await window.RicoDiskTest.exportD81Set(snapshot,config.name,signal,function(i,n){if(token===generation&&!signal.aborted)status.textContent='BUILDING D81 '+i+'/'+n;},results.map(viewRecord).filter(r=>!r.result.ok));
       if(token===generation&&!signal.aborted)status.textContent=snapshot.length+' D81 CREATED · '+count+' SIDS · '+(snapshot.length>1?'ZIP · ':'')+'VICE TEST REQUIRED';
     }catch(e){if(token===generation&&!signal.aborted)status.textContent='EXPORT FAILED · '+(e&&e.message||'UNKNOWN ERROR');}
     finally{exporting=false;if(token===generation&&!signal.aborted){scan.disabled=false;updateFormat();}}
