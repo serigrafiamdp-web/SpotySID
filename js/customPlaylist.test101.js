@@ -6268,9 +6268,9 @@
     var communityServerOrder=null;
     var communityServerRevision=null;
     var communityPublicOrderDirty=false;
-    // TEST430: pinned rows are movable WITHIN the pinned slots, while their
-    // positions remain protected from automatic new-playlist promotion.
-    // Changes are committed only after public D1 SAVE is verified.
+    // TEST480: manual arrows move across every visible slot. Pins protect
+    // saved positions against automatic promotion, not intentional moves.
+    // Public pin-anchor changes are committed only after verified D1 SAVE.
     var communityPinnedOrderDirty=false;
     function rememberVerifiedPinnedPositions(){
       allCommunityOrderRows().forEach(function(row,index){
@@ -6614,7 +6614,7 @@ async function readCommunityServerOrder(){
         if(bPos!==undefined)return 1;
         return a.index-b.index;
       }).map(function(entry){return entry.item;});
-      return pinSlots(sorted,communityItemOrderKey);
+      return communityDraftOrder!==null?sorted:pinSlots(sorted,communityItemOrderKey);
     }
     function catalogOrderRows(){
       return Array.prototype.slice.call(communityItems.querySelectorAll('.rico-community-catalog-row'));
@@ -6632,28 +6632,20 @@ async function readCommunityServerOrder(){
     }
     function updateCatalogArrows(){
       var rows=allCommunityOrderRows();
-      var pinnedRows=rows.filter(function(row){
-        return isCommunityPinned(row.dataset.communityOrderKey);
-      });
-      var freeRows=rows.filter(function(row){
-        return !isCommunityPinned(row.dataset.communityOrderKey);
-      });
-      rows.forEach(function(row){
+      rows.forEach(function(row,index){
         var up=row.querySelector('.rico-community-up');
         var down=row.querySelector('.rico-community-down');
         var pinned=isCommunityPinned(row.dataset.communityOrderKey);
-        // TEST430: a fixed row moves only to another fixed slot; a free
-        // row moves only to another free slot. No pin needs to be removed.
-        var group=pinned?pinnedRows:freeRows,index=group.indexOf(row);
-        if(up)up.disabled=index<=0;
-        if(down)down.disabled=index<0||index===group.length-1;
+        // TEST480: only the actual first/last visible row has a disabled arrow.
+        if(up)up.disabled=index===0;
+        if(down)down.disabled=index===rows.length-1;
         var button=row.querySelector('.rico-community-pin');
         if(button){
           button.classList.toggle('rico-pin-on',pinned);
           button.setAttribute('aria-pressed',pinned?'true':'false');
           button.setAttribute('aria-label',(pinned?'Unpin ':'Pin ')+
             (row.dataset.communityTitle||'playlist')+' position');
-          button.title=pinned?'Unpin position':'Pin this playlist position (beta key)';
+          button.title=pinned?'Unpin position (manual arrows remain enabled)':'Protect position from automatic promotion (beta key)';
         }
       });
     }
@@ -6662,7 +6654,21 @@ async function readCommunityServerOrder(){
     function restorePinnedCommunityPositions(){
       var rows=allCommunityOrderRows();
       if(!rows.length)return;
-      var anchored=pinSlots(rows,function(row){return row.dataset.communityOrderKey;});
+      // Preserve the explicitly edited draft even during asynchronous row renders.
+      // Do not reapply the saved anchors until the user saves or abandons it.
+      var anchored;
+      if(communityDraftOrder!==null){
+        var byKey=new Map(rows.map(function(row){return [row.dataset.communityOrderKey,row];}));
+        var seen=new Set();
+        anchored=[];
+        communityDraftOrder.forEach(function(key){
+          var row=byKey.get(key);
+          if(row&&!seen.has(row)){anchored.push(row);seen.add(row);}
+        });
+        rows.forEach(function(row){if(!seen.has(row))anchored.push(row);});
+      }else{
+        anchored=pinSlots(rows,function(row){return row.dataset.communityOrderKey;});
+      }
       if(anchored.some(function(row,i){return row!==rows[i]}))
         anchored.forEach(function(row){communityItems.appendChild(row);});
       updateCatalogArrows();
@@ -6789,35 +6795,16 @@ async function readCommunityServerOrder(){
     function moveCommunityRow(row,step){
       var rows=allCommunityOrderRows(),from=rows.indexOf(row);
       if(from<0)return;
-      var pinned=isCommunityPinned(row.dataset.communityOrderKey);
-      // TEST430: both sets reorder independently. Fixed slots never
-      // become free and are never displaced by a manual arrow move.
-      var group=rows.filter(function(entry){
-        return isCommunityPinned(entry.dataset.communityOrderKey)===pinned;
+      // TEST480: move 1 or 10 actual visible slots, regardless of pin state.
+      var target=Math.max(0,Math.min(rows.length-1,from+step));
+      if(target===from)return;
+      var reordered=rows.slice();
+      reordered.splice(from,1);
+      reordered.splice(target,0,row);
+      // Moving an unpinned row may shift multiple pinned rows as well.
+      var pinMoved=reordered.some(function(entry,index){
+        return isCommunityPinned(entry.dataset.communityOrderKey)&&entry!==rows[index];
       });
-      var index=group.indexOf(row);
-      var target=Math.max(0,Math.min(group.length-1,index+step));
-      if(target===index)return;
-      var reordered;
-      if(pinned){
-        // Move ONE pinned playlist through the other pinned positions.
-        // All non-pinned rows retain exactly the same visible slots.
-        group.splice(index,1);
-        group.splice(target,0,row);
-        var fixedIndex=0;
-        reordered=rows.map(function(entry){
-          return isCommunityPinned(entry.dataset.communityOrderKey)?
-            group[fixedIndex++]:entry;
-        });
-      }else{
-        group.splice(index,1);
-        group.splice(target,0,row);
-        var freeIndex=0;
-        reordered=rows.map(function(entry){
-          return isCommunityPinned(entry.dataset.communityOrderKey)?
-            entry:group[freeIndex++];
-        });
-      }
       communityNewestDraftId='';
       var previousPublic=catalogOrderRows().map(function(entry){
         return entry.dataset.communityOrderKey;
@@ -6830,10 +6817,10 @@ async function readCommunityServerOrder(){
       if(previousPublic!==catalogOrderRows().map(function(entry){
         return entry.dataset.communityOrderKey;
       }).join('\n'))communityPublicOrderDirty=true;
-      if(pinned)communityPinnedOrderDirty=true;
+      if(pinMoved)communityPinnedOrderDirty=true;
       updateCatalogArrows();
       if(communityOrderStatus)
-        communityOrderStatus.textContent=pinned?'Fixed order unsaved · SAVE':'Unsaved';
+        communityOrderStatus.textContent=communityPinnedOrderDirty?'Fixed order unsaved · SAVE':'Unsaved';
     }
     if(communityOrderSave)communityOrderSave.addEventListener('click',async function(event){
       event.preventDefault();event.stopPropagation();
@@ -6846,6 +6833,10 @@ async function readCommunityServerOrder(){
       if(!communityPublicOrderDirty){
         try{
           localStorage.setItem(COMMUNITY_ORDER_STORAGE_KEY,JSON.stringify(allIds));
+          // Private-row-only moves do not change public order, but can move
+          // local visible anchors. No public write or beta key is needed.
+          if(communityPinnedOrderDirty)rememberVerifiedPinnedPositions();
+          communityPinnedOrderDirty=false;
           communityDraftOrder=null;
           if(communityOrderStatus)communityOrderStatus.textContent='Saved here';
           say('Local Community playlist positions saved in this browser.');

@@ -1,0 +1,5 @@
+# TEST480 — MOS manual reorder / PIN fix
+
+The TEST430 implementation split rows into two groups (pinned and free). A first free row such as ATLANTIS could not move upward across pinned rows; similarly pinned rows could not cross free slots. Manual arrows now use the actual visible list, with single click 1 slot and double click 10 slots, clamped to first/last. PIN remains attached to playlist ID and preserves saved position during automatic CREATE/REPUBLISH promotion. Explicit moves can displace other pins; all moved anchors are saved after verified D1 public SAVE. Private-only changes remain browser-local. An unsaved manual draft is preserved during asynchronous row redraws instead of reapplying old anchors. No alphabetical sort, no catalog data mutations, no player/exporter/worker changes. Existing browser-local pin storage remains in place.
+
+Regression: 19 simulated DOM assertions, old implementation fails ATLANTIS upward test, updated passes. Actual browser interaction, public SAVE + beta key, refresh and subsequent publication remain user validation steps. GitHub Pages deployment separate from commit.
