@@ -2,9 +2,13 @@
 
 **Commodore 64 SID music · PLAY · CREATE · REMIX · DISCOVER · SHARE**
 
-[**Open SpotySid**](https://serigrafiamdp-web.github.io/RICOS-MOD-JAMES-SIDPLAYER-ONLINE/) · [Features](docs/FEATURES.md) · [User guide](docs/HELP_USER_GUIDE.md) · [Previous checkpoint — TEST341](docs/CHECKPOINT_2026-11-17_TEST341_SPOTYSID.md) · [TEST350 controls](docs/TEST350_NEXT_HIGHLIGHT_WAVE_LABEL.md) · [Architecture](docs/ARCHITECTURE.md)
+[**Open SpotySid**](https://serigrafiamdp-web.github.io/SpotySID/) · [Features](docs/FEATURES.md) · [User guide](docs/HELP_USER_GUIDE.md) · [Previous checkpoint — TEST341](docs/CHECKPOINT_2026-11-17_TEST341_SPOTYSID.md) · [TEST350 controls](docs/TEST350_NEXT_HIGHLIGHT_WAVE_LABEL.md) · [Architecture](docs/ARCHITECTURE.md)
 
 SpotySid continues the original James / Jojati web SID Player, with extensions by RICO / RicoSerigrafia. The music, original artists and SID files keep their own credits; playlist editing does **not** change the original compositions.
+
+## Current native D81 player — TEST482 (18 December 2026)
+
+Rico confirmed VICE PASS for the TEST482 joystick navigation fix. All ordinary D81 exports (including Balanced Mix and multi-disk ZIP) now use the exact 16,188-byte approved SIDPLAY64MIX launcher. Both joystick ports support UP/DOWN; Joyport 1 horizontal keyboard ghosts are suppressed. SID profiles, fade/timer engine, playlist handling and PMAP are unchanged. The independent LUKHASH TEST479 export is unchanged. [Integration and rollback](docs/TEST482_JOYSTICK_EXPORT.md).
 
 ## TEST475-PM — Los Pat Moritas (December 5, 2026)
 
@@ -24,7 +28,7 @@ The local universal exporter uses the fixed SIDPLAY64MIX TEST99 player, 182 reco
 
 **[Full offline recovery and export development log (28–29 November)](docs/WBSPOTYSID_RECOVERY_2026-11-28_29.md)** · [Native TEST99 integration notes](https://github.com/serigrafiamdp-web/SIDPLAY64MIX/blob/master/docs/WBSPOTYSID_INTEGRATION_2026-11-28_29.md)
 
-## Current approved export MASTER — TEST452 (November 27, 2026)
+## Historical approved export MASTER — TEST452 (November 27, 2026)
 
 Rico confirmed PASS in VICE for the combined D81 export using SIDPLAY64MIX TEST94, automatic per-song durations and the follow-playing playlist (TEST451), followed by the removal of artificial sequence prefixes from disk filenames (TEST452). TEST452 is the final approved export MASTER of November 27, 2026. The [frozen MASTER branch](https://github.com/serigrafiamdp-web/SpotySID/tree/MASTER-2026-11-27-TEST452) preserves the approved implementation; [checkpoint and recovery instructions](docs/MASTER_2026-11-27_TEST452.md). This approval covers the C64 export workflow, not all unrelated browser/Cloudflare features. D64 and broader SID support remain pending.
 
@@ -158,10 +162,10 @@ Original artists, groups, demos and composers retain their credits. This README 
 
 ### C64 disk export — TEST452 MASTER (PASS)
 
-SpotySID now uses the approved [SIDPLAY64MIX TEST94 MASTER](https://github.com/serigrafiamdp-web/SIDPLAY64MIX/tree/fc6563b808623a7ba121d686816d00cda559d4c4/MASTERS/2026-11-27_TEST94_MASTER) for new D81 exports, with individual song lengths added at export time. The combined integration was confirmed PASS by Rico in VICE on November 27, 2026. [Technical notes and rollback](docs/TEST451_TEST94_MASTER_EXPORT.md).
+The historical TEST451 integration used the approved [SIDPLAY64MIX TEST94 MASTER](https://github.com/serigrafiamdp-web/SIDPLAY64MIX/tree/fc6563b808623a7ba121d686816d00cda559d4c4/MASTERS/2026-11-27_TEST94_MASTER) for new D81 exports, with individual song lengths added at export time. The combined integration was confirmed PASS by Rico in VICE on November 27, 2026. [Technical notes and rollback](docs/TEST451_TEST94_MASTER_EXPORT.md).
 
 
-**TEST452 (user PASS; current MASTER):** new D81 exports keep the playlist's physical directory order without a numeric prefix on each SID. Up to 12 characters are available before `.sid`; only name collisions receive a short alphabetic suffix. The previous TEST451 checkpoint and TEST94 launcher are unchanged. [Details](docs/TEST452_D81_FILENAMES.md).
+**TEST452 (historical user PASS):** new D81 exports keep the playlist's physical directory order without a numeric prefix on each SID. Up to 12 characters are available before `.sid`; only name collisions receive a short alphabetic suffix. The previous TEST451 checkpoint and TEST94 launcher are unchanged. [Details](docs/TEST452_D81_FILENAMES.md).
 
 
 ### Separate player PRG backups — 27 November 2026
@@ -180,3 +184,4 @@ The active export MASTER is TEST452; the native base is TEST94. Filename prefixe
 
 
 **TEST455 experimental:** late short fade for statically identified new candidates; no-fade fallback. [Technical notes](docs/TEST455_SHORT_FADE.md). TEST452 remains MASTER.
+
