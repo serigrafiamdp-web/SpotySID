@@ -6,9 +6,13 @@
 
 SpotySid continues the original James / Jojati web SID Player, with extensions by RICO / RicoSerigrafia. The music, original artists and SID files keep their own credits; playlist editing does **not** change the original compositions.
 
-## Current native D81 player — TEST482 (18 December 2026)
+## Current native D81 player — TEST483 (18 December 2026)
 
-Rico confirmed VICE PASS for the TEST482 joystick navigation fix. All ordinary D81 exports (including Balanced Mix and multi-disk ZIP) now use the exact 16,188-byte approved SIDPLAY64MIX launcher. Both joystick ports support UP/DOWN; Joyport 1 horizontal keyboard ghosts are suppressed. SID profiles, fade/timer engine, playlist handling and PMAP are unchanged. The independent LUKHASH TEST479 export is unchanged. [Integration and rollback](docs/TEST482_JOYSTICK_EXPORT.md).
+Rico confirmed FIRE PASS in VICE. All normal D81 exports, including Balanced Mix and multidisk, now use the same exact 16,207-byte TEST483 player. UP/DOWN and FIRE (native ENTER) work on both ports. The TEST482 horizontal guard, fade/timer engine, profiles, disk capacity and PMAP remain unchanged. Independent LUKHASH TEST479 remains unchanged. [Integration and rollback](docs/TEST483_JOYSTICK_FIRE_EXPORT.md).
+
+## Previous native D81 player — TEST482 (18 December 2026)
+
+Rico confirmed VICE PASS for the TEST482 joystick navigation fix. At that checkpoint all ordinary D81 exports (including Balanced Mix and multi-disk ZIP) used the exact 16,188-byte approved SIDPLAY64MIX launcher. Both joystick ports support UP/DOWN; Joyport 1 horizontal keyboard ghosts are suppressed. SID profiles, fade/timer engine, playlist handling and PMAP are unchanged. The independent LUKHASH TEST479 export is unchanged. [Integration and rollback](docs/TEST482_JOYSTICK_EXPORT.md).
 
 ## TEST475-PM — Los Pat Moritas (December 5, 2026)
 
