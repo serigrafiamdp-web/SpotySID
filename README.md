@@ -6,9 +6,9 @@
 
 SpotySid continues the original James / Jojati web SID Player, with extensions by RICO / RicoSerigrafia. The music, original artists and SID files keep their own credits; playlist editing does **not** change the original compositions.
 
-## Current native D81 player — TEST483 (18 December 2026)
+## Current native D81 player — TEST485 (23 December 2026)
 
-Rico confirmed FIRE PASS in VICE. All normal D81 exports, including Balanced Mix and multidisk, now use the same exact 16,207-byte TEST483 player. UP/DOWN and FIRE (native ENTER) work on both ports. The TEST482 horizontal guard, fade/timer engine, profiles, disk capacity and PMAP remain unchanged. Independent LUKHASH TEST479 remains unchanged. [Integration and rollback](docs/TEST483_JOYSTICK_FIRE_EXPORT.md).
+Normal D81 exports (including Balanced Mix and multidisk) now use TEST485. It restores the PMAP fade-address table overwritten by TEST481–483 and disables the native SPACE and DELETE directory-reset routes; ENTER/FIRE play the selected song, with the empty-list fallback disabled. Both-port UP/DOWN, FIRE, native timing and the 64-block player capacity carry forward. CPU regressions cover all 84 UCTUMI tracks (336 manual/automatic fade cases) and the native key handlers. Full VICE confirmation pending. Independent LUKHASH TEST479 remains unchanged. [Integration and validation](docs/TEST485_NO_DIR_RESET_EXPORT.md).
 
 ## Previous native D81 player — TEST482 (18 December 2026)
 

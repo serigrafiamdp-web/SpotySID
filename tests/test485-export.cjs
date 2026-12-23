@@ -1,0 +1,57 @@
+const assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),vm=require('vm');
+const JSZip=require('../offline-assets/jszip.min.js'),roo=path.resolve(__dirname,'..');
+const read=p=>fs.readFileSync(path.join(roo,p));
+const sha=b=>require('node:crypto').createHash('sha256').update(b).digest('hex');
+const prg=read('assets/sidplay64mix/test485/00player.prg'), prev=read('assets/sidplay64mix/test483/00player.prg'), special=read('assets/sidplay64mix/test479/00player.prg');
+assert.equal(prg.length,16215);assert.equal(sha(prg),'77aab2ce86b770febf63d2e2e42b8f59911f0d6ab9ddbb832a7684b7ccca5dde');
+global.window={JSZip};
+let downloads=[],blobs=new Map(),serial=0,tamper=false;
+global.fetch=async url=>{
+ const data=read(url),buf=tamper&&url.includes('/test485/')?Buffer.from(data):data;
+ if(tamper&&url.includes('/test485/'))buf[10]^=1;
+ return {ok:true,arrayBuffer:async()=>buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength),json:async()=>JSON.parse(buf.toString())};
+};
+global.URL={createObjectURL:b=>{const id='test:'+serial++;blobs.set(id,b);return id},revokeObjectURL:id=>blobs.delete(id)};
+global.document={addEventListener(){},body:{appendChild(){}},createElement(){return {remove(){},click(){downloads.push({name:this.download,blob:blobs.get(this.href)})}}}};
+const timeout=global.setTimeout;global.setTimeout=(fn,ms,...args)=>{const t=timeout(fn,ms,...args);if(ms===30000)t.unref();return t};
+function load(p,transform=x=>x){vm.runInThisContext(transform(read(p).toString()),{filename:p})}
+function extract(d){const out=new Map(),sec=(t,s)=>((t-1)*40+s)*256;let t=40,s=3;
+ while(t){let o=sec(t,s);for(let i=0;i<8;i++){let j=o+32*i;if(!d[j+2])continue;const name=Buffer.from(d.subarray(j+5,j+21)).toString('latin1').replace(/\xa0+$/,'');let tt=d[j+3],ss=d[j+4],chunks=[];while(tt){const k=sec(tt,ss);tt=d[k];ss=d[k+1];chunks.push(d.subarray(k+2,tt?k+256:k+ss+1));}out.set(name,Buffer.concat(chunks));}t=d[o];s=d[o+1];}return out;
+}
+async function getDownload(call){downloads=[];await call();assert.equal(downloads.length,1);return {name:downloads[0].name,bytes:Buffer.from(await downloads[0].blob.arrayBuffer())}}
+(async()=>{
+ load('js/lukhashSpecial479.js');
+ load('js/cbmDiskBuilder.test483.js');const old=window.RicoDiskTest;
+ load('js/cbmDiskBuilder.test485.js');const next=window.RicoDiskTest;
+ load('js/test471BalancedMix.test482.js');const mix=window.RicoBalancedMix;
+ load('js/d81Export.test485.js',s=>s.replace('window.RicoD81={open:open,inspectSID:inspectSID}', 'window.RicoD81={open:open,inspectSID:inspectSID,newCapacity,placeCandidate}'));
+ const {inspectSID,newCapacity,placeCandidate}=window.RicoD81;
+ let z=await JSZip.loadAsync(read('library/packs/musicians/U/Uctumi.zip')),records=[];
+ for(const n of Object.keys(z.files).sort()){if(!n.endsWith('.sid'))continue;const bytes=await z.file(n).async('uint8array');
+  if(!inspectSID(bytes).ok||bytes[124]!==0||bytes[125]!==16||bytes[10]!==16||bytes[11]!==0||bytes[12]!==16||bytes[13]!==3)continue;
+  const result=await next.classify(bytes);if(result.verified&&result.method===1){assert.deepEqual(result,await old.classify(bytes));records.push({item:{name:n},bytes,result,seconds:185})}
+  if(records.length===24)break;
+ }assert.equal(records.length,24);
+ const a=await getDownload(()=>old.exportD81(records,'UCTUMI')),b=await getDownload(()=>next.exportD81(records,'UCTUMI'));
+ assert.match(b.name,/TEST485/);const aFiles=extract(a.bytes),bFiles=extract(b.bytes);assert.deepEqual([...aFiles.keys()],[...bFiles.keys()]);
+ assert.deepEqual(aFiles.get('00player.prg'),prev);assert.deepEqual(bFiles.get('00player.prg'),prg);
+ for(const [name,bytes] of aFiles)if(name!=='00player.prg')assert.deepEqual(bytes,bFiles.get(name));
+ assert.equal(b.bytes.length,819200); assert.equal(sha(a.bytes),'15df29c1ae1f7ccc6641bc3f3c7fdd0d9fda147968f9a1f6425f262f198f2fde','exact previous disk');
+ tamper=true;await assert.rejects(next.exportD81(records,'UCTUMI'),/TEST485 hash mismatch/);tamper=false;
+ const multi=await getDownload(()=>next.exportD81Set([records.slice(0,12),records.slice(12)],'UCTUMI'));assert.match(multi.name,/TEST485.*\.zip$/);z=await JSZip.loadAsync(multi.bytes);
+ const ds=Object.keys(z.files).filter(n=>n.endsWith('.d81'));assert.equal(ds.length,2);for(const n of ds)assert.deepEqual(extract(await z.file(n).async('nodebuffer')).get('00player.prg'),prg);
+ // Balanced, regular and special preflight must agree with the disk blocks.
+ assert(mix.fits('D81',100,3092));assert(!mix.fits('D81',100,3093));assert(mix.fits('D64',100,597));assert(!mix.fits('D64',100,598));
+ assert.equal(newCapacity('D81',false).available,3092);assert.equal(newCapacity('D64',false).available,597);
+ const state=newCapacity('D81',true),r={ok:true,blocks:3092,fade:0};placeCandidate(state,r,185);placeCandidate(state,{...r,blocks:1},185);assert.deepEqual(state.disks.map(d=>d.used),[3092,1]);
+ const sp=newCapacity('D81',true);sp.special=true;placeCandidate(sp,{...r,blocks:3086},185);placeCandidate(sp,{...r,blocks:1},185);assert.deepEqual(sp.disks.map(d=>d.used),[3086,1]);
+ // Full 100-record disk, exact 3,160 data blocks, 64 PRG + 4 PMAP.
+ const full=[];for(let i=0;i<100;i++){const bytes=new Uint8Array((i<92?31:30)*254);bytes.set([80,83,73,68,0,2,0,124,0,0,16,0,16,3,0,1,0,1]);bytes[124]=0;bytes[125]=16;bytes[126]=0x60;bytes[129]=0x60;bytes[130]=i;const h=inspectSID(bytes);assert(h.ok);const result=await next.classify(bytes);full.push({item:{name:'test'+i+'.sid'},bytes,result:{...result,blocks:h.blocks},seconds:185,index:i})}
+ const max=await getDownload(()=>next.exportD81(full,'CAPACITY TEST'));assert.equal(extract(max.bytes).size,102);assert.deepEqual(extract(max.bytes).get('00player.prg'),prg);
+ const balanced=mix.pick(full,'D81');assert.equal(balanced.selected.length,100);assert.equal(balanced.blocks,3092);
+ // Special LUKHASH export remains byte-identical and uses the same filename.
+ z=await JSZip.loadAsync(read('library/packs/musicians/L/LukHash.zip'));let lr=[];
+ for(const n of Object.keys(z.files).sort()){const bytes=await z.file(n).async('uint8array'),result=await window.RicoLukHash479.classify(bytes);if(result.ok)lr.push({item:{name:n},bytes,result,seconds:result.seconds})}
+ assert.equal(lr.length,12);const la=await getDownload(()=>old.exportD81(lr,'LUKHASH')),lb=await getDownload(()=>next.exportD81(lr,'LUKHASH'));assert.equal(la.name,lb.name);assert.deepEqual(la.bytes,lb.bytes);assert.deepEqual(extract(lb.bytes).get('00player.prg'),special);
+ console.log('PASS: UCTUMI SID/PMAP preservation, hash guard, multidisk ZIP, full 100-SID capacity, Balanced Mix and unchanged LUKHASH D81');
+})().catch(e=>{console.error(e);process.exitCode=1});
