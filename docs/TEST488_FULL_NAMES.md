@@ -8,4 +8,4 @@ No native code change. The exact TEST485 player copies the 16 directory bytes, u
 
 `python tests/test488-native-names.py <decoded TEST485 RAM> <TEST488 D81>` tests actual 6502 directory filename parsing, KERNAL SETNAM name and length, Krill NUL-terminated handoff, and 16-column rendering using the 100 fixture names (17 use all 16 positions). Mocked directory/IEC handoffs and limited banking model, not an actual drive/VICE playback test.
 
-Experimental branch only until Rico confirms VICE PASS. No native MASTER change.
+Rico confirmed PASS for the TEST488 D81 on December 27, 2026. Approved for all ordinary D81 exports (single disk, Balanced Mix 100, STANDARD multidisk ZIP); online and local checkout use the same builder via the root index.html. D64 remains preflight-only; LUKHASH TEST479 is frozen. No native MASTER change.

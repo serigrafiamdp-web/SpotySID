@@ -6,9 +6,9 @@
 
 SpotySid continues the original James / Jojati web SID Player, with extensions by RICO / RicoSerigrafia. The music, original artists and SID files keep their own credits; playlist editing does **not** change the original compositions.
 
-## TEST488 — full 16-character D81 names (experimental)
+## TEST488 — full 16-character D81 names (approved)
 
-Normal exported disks store song filenames with up to 16 characters without the redundant .sid extension. The PSID data, TEST485 player, PMAP, TEST486 profiles, TEST487 Balanced Mix 100 and STANDARD multidisk behavior are unchanged. LUKHASH retains its precise existing naming and binary. [Test notes](docs/TEST488_FULL_NAMES.md). Full VICE verification pending.
+Rico confirmed PASS for the TEST488 D81 on December 27, 2026. All normal disk exports (STANDARD, Balanced Mix 100 and multidisk ZIP) now store song filenames with up to 16 characters without the redundant .sid extension. The PSID data, TEST485 player, PMAP, TEST486 profiles, TEST487 Balanced Mix 100 and STANDARD multidisk behavior are unchanged. LUKHASH retains its precise existing naming and binary. D64 remains preflight-only. [Test notes](docs/TEST488_FULL_NAMES.md).
 
 ## Previous native D81 player — TEST482 (18 December 2026)
 
