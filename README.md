@@ -6,9 +6,9 @@
 
 SpotySid continues the original James / Jojati web SID Player, with extensions by RICO / RicoSerigrafia. The music, original artists and SID files keep their own credits; playlist editing does **not** change the original compositions.
 
-## Current native D81 player — TEST485 (23 December 2026)
+## Current D81 export — TEST486 (27 December 2026)
 
-Normal D81 exports (including Balanced Mix and multidisk) now use TEST485. It restores the PMAP fade-address table overwritten by TEST481–483 and disables the native SPACE and DELETE directory-reset routes; ENTER/FIRE play the selected song, with the empty-list fallback disabled. Both-port UP/DOWN, FIRE, native timing and the 64-block player capacity carry forward. CPU regressions cover all 84 UCTUMI tracks (336 manual/automatic fade cases) and the native key handlers. Full VICE confirmation pending. Independent LUKHASH TEST479 remains unchanged. [Integration and validation](docs/TEST485_NO_DIR_RESET_EXPORT.md).
+Normal D81 exports continue using the exact TEST485 native player, including joystick, SPACE/DELETE directory fixes and restored fades. TEST486 adds 134 exact-hash, CPU-validated Glenn Rune Gallefoss fade profiles (316 total); audible VICE verification pending. Balanced Mix D81 now exports all compatible playlist entries across multiple disks, prioritizing 8-second fades and balancing credited authors within each priority tier. D64 remains preflight-only; its single-disk balanced selection is unchanged. LUKHASH TEST479 remains unchanged. [Integration and tests](docs/TEST486_GALLEFOSS_BALANCED_EXPORT.md).
 
 ## Previous native D81 player — TEST482 (18 December 2026)
 
